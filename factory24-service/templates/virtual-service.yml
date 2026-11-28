@@ -1,0 +1,124 @@
+{{- $name := coalesce .Values.virtualService.name .Values.serviceProperties.name -}}
+{{- $namespace := coalesce .Values.virtualService.namespace .Values.serviceProperties.namespace -}}
+{{- $enabled := .Values.virtualService.enabled -}}
+
+{{ if $enabled }}
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: {{ $name }}
+  namespace: {{ $namespace }}
+spec:
+  hosts:
+    {{- if .Values.virtualService.hosts }}
+    {{- range .Values.virtualService.hosts }}
+    - {{ . }}
+    {{- end }}
+    {{- else }}
+    - {{ .Values.virtualService.host }}
+    {{- end }}
+    {{- if .Values.virtualService.gateways }}
+  gateways:
+    {{- range .Values.virtualService.gateways }}
+    - {{ . }}
+    {{- end }}
+  {{- end }}
+  {{ if and .Values.virtualService.httpRoutes (not (empty .Values.virtualService.httpRoutes)) }}
+  http:
+    - name: acme-challenge
+      match:
+        - uri:
+            prefix: /.well-known/acme-challenge/
+      route:
+        - destination:
+            host: cert-manager-solver-global.istio-system.svc.cluster.local
+            port:
+              number: 8089
+    - name: http-https-redirect
+      match:
+        - port: 80
+      redirect:
+        scheme: https
+  {{- range .Values.virtualService.httpRoutes }}
+    - name: {{ .name }}
+      {{ if .corsPolicy }}
+      corsPolicy:
+        {{ if .corsPolicy.allowOrigins }}
+        allowOrigins:
+        {{- range .corsPolicy.allowOrigins }}
+          {{- if .exact }}
+          - exact: {{ .exact | quote }}
+          {{- else if .prefix }}
+          - prefix: {{ .prefix | quote }}
+          {{- else if .regex }}
+          - regex: {{ .regex | quote }}
+          {{- end }}
+        {{- end }}
+        {{- else }}
+        allowOrigins:
+          - regex: ".*"
+        {{- end }}
+        {{ if .corsPolicy.allowMethods }}
+        allowMethods:
+          {{- range .corsPolicy.allowMethods }}
+          - {{ . | upper }}
+          {{- end }}
+        {{ end }}
+        {{ if .corsPolicy.allowHeaders }}
+        allowHeaders:
+          {{- range .corsPolicy.allowHeaders }}
+          - {{ . }}
+          {{- end }}
+        {{ end }}
+      {{ end }}
+      {{- if .match }}
+      match:
+      {{- range .match }}
+        {{- if and .uri .port }}
+        - uri:
+            prefix: {{ .uri.prefix }}
+          port: {{ .port }}
+        {{- else if .uri }}
+        - uri:
+            prefix: {{ .uri.prefix }}
+        {{- else if .port }}
+        - port: {{ .port }}
+        {{- end }}
+      {{- end }}
+      {{- end }}
+      {{- if .rewrite }}
+      rewrite:
+        uri: {{ .rewrite.uri }}
+      {{- end }}
+      route:
+      {{- range .route }}
+        - destination:
+            host: {{ default (printf "%s.%s.svc.cluster.local" (coalesce $.Values.deployment.name $.Values.serviceProperties.name) (coalesce $.Values.deployment.namespace $.Values.serviceProperties.namespace)) .destination.host }}
+            port:
+              number: {{ .destination.port.number }}
+            {{ if .destination.subset }}
+            subset: {{ .destination.subset }}
+            {{- end }}
+      {{- end }}
+  {{- end }}
+  {{- end }}
+
+  {{ if and .Values.virtualService.tcpRoutes (not (empty .Values.virtualService.tcpRoutes ) ) }}
+  tcp:
+  {{- if .Values.virtualService.tcpRoutes }}
+  {{- range .Values.virtualService.tcpRoutes }}
+    - match:
+      {{- range .match }}
+        - port: {{ .port }}
+      {{- end }}
+      route:
+      {{- range .route }}
+        - destination:
+            host: {{ default (printf "%s.%s.svc.cluster.local" (coalesce $.Values.deployment.name $.Values.serviceProperties.name) (coalesce $.Values.deployment.namespace $.Values.serviceProperties.namespace)) .destination.host }}
+            port:
+              number: {{ .destination.port.number }}
+      {{- end }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+{{- end }}

@@ -1,6 +1,28 @@
 apiVersion: v1
 entries:
+  factory24-service:
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-28T21:39:25.193624566Z"
+    description: Kubernetes resources for one factory24 service (deployment, service,
+      mesh routes, autoscaler, jobs)
+    digest: 5b3330f060e8e0f2594ac6614964242e1e3b83bbeb86ac795f93e08aac97547c
+    name: factory24-service
+    type: application
+    urls:
+    - https://github.com/factory24/flow-helm-chart/releases/download/factory24-service-1.0.0/factory24-service-1.0.0.tgz
+    version: 1.0.0
   flow-helm-chart:
+  - apiVersion: v2
+    appVersion: 1.16.0
+    created: "2026-11-28T21:39:25.605207833Z"
+    description: A Helm chart for Kubernetes
+    digest: 4655f9b4ba4383e7db5774ca6b2e17e625ebaaff69abb734e06a589aa524e7bd
+    name: flow-helm-chart
+    type: application
+    urls:
+    - https://github.com/factory24/flow-helm-chart/releases/download/flow-helm-chart-0.1.79/flow-helm-chart-0.1.79.tgz
+    version: 0.1.79
   - apiVersion: v2
     appVersion: 1.16.0
     created: "2026-10-01T12:34:31.407645704Z"
@@ -461,4 +483,4 @@ entries:
     urls:
     - flow-helm-chart-0.1.30.tgz
     version: 0.1.30
-generated: "2026-10-01T12:34:31.408139921Z"
+generated: "2026-11-28T21:39:25.605517181Z"
